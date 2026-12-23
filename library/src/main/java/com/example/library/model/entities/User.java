@@ -5,9 +5,10 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.ToString;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "user_tbl")
@@ -41,6 +42,12 @@ public class User {
     @OneToOne
     @JoinColumn(name = "PERSON_ID", referencedColumnName = "id")
     private Person person;
+
+    @ManyToMany(cascade = CascadeType.MERGE)
+    @JoinTable(name = "user_role_tbl", joinColumns = @JoinColumn(name = "USER_ID", referencedColumnName = "id",
+    foreignKey = @ForeignKey(name = "FK_USER_ID")), inverseJoinColumns = @JoinColumn(name = "ROLE_ID", referencedColumnName = "id",
+    foreignKey = @ForeignKey(name = "FK_ROLE_ID")))
+    private List<Role> roles = new ArrayList<>();
 
     @Column(name = "CREATED_DATE", columnDefinition = "date", nullable = false)
     private LocalDate createdDate;
@@ -81,6 +88,15 @@ public class User {
         this.modifiedTime = modifiedTime;
         this.modifiedBy = modifiedBy;
         this.version = version;
+    }
+
+    public List<Role> getRoles() {
+        return roles;
+    }
+
+    public User setRoles(List<Role> roles) {
+        this.roles = roles;
+        return this;
     }
 
     public Byte getActiveStatus() {

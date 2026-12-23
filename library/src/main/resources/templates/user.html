@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-    <!-- استایل صفحه (مشترک با person) -->
+    <!-- استایل صفحه -->
     <link rel="stylesheet" th:href="@{/css/user.css}" />
 </head>
 <body>
@@ -136,7 +136,7 @@
                     </td>
                 </tr>
 
-                <!-- ردیف‌های جدول - مقادیر از UserViewDto -->
+                <!-- ردیف‌های جدول -->
                 <tr th:each="user, iterStat : ${users}">
                     <td th:text="${iterStat.index + 1}"></td>
                     <td th:text="${user.username}"></td>
@@ -203,11 +203,13 @@
                                title="۳ تا ۳۰ کاراکتر: حروف انگلیسی، اعداد، نقطه، زیرخط، خط تیره" />
                     </div>
                     <div class="field">
-                        <label>رمز عبور <span class="req">*</span></label>
+                        <label>رمز عبور <span class="req" id="passwordRequiredMark">*</span></label>
                         <input type="password" id="uPassword" name="password"
-                               required
                                pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,200}$"
                                title="حداقل ۸ کاراکتر شامل حروف بزرگ، کوچک، عدد و کاراکتر خاص" />
+                        <small id="passwordHint" style="color:#6b7280;font-size:0.75rem;display:none;">
+                            در حالت ویرایش، اگر رمز را خالی بگذارید، رمز قبلی حفظ می‌شود
+                        </small>
                     </div>
                     <div class="field">
                         <label>ایمیل <span class="req">*</span></label>
@@ -239,6 +241,21 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- فیلد انتخاب نقش‌ها (چند به چند) -->
+                    <div class="field full">
+                        <label>نقش‌ها</label>
+                        <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;">
+                            <div id="uRolesDisplay"
+                                 style="flex:1;min-height:42px;padding:8px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#f9fafb;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:200px;">
+                                <span style="color:#9ca3af;font-size:0.85rem;">نقشی انتخاب نشده است</span>
+                            </div>
+                            <button type="button" class="btn btn-outline" id="btnSelectRoles">
+                                🔍 جستجوی نقش‌ها
+                            </button>
+                        </div>
+                        <div id="uRolesHidden"></div>
+                    </div>
                 </div>
             </form>
         </div>
@@ -261,7 +278,6 @@
         </div>
 
         <div class="modal-body">
-            <!-- فیلترهای جستجوی شخص -->
             <div class="filter-grid" style="margin-bottom:16px;">
                 <div class="field">
                     <label for="psFirstName">نام</label>
@@ -282,7 +298,6 @@
                 <button type="button" class="btn btn-outline" id="btnPersonSearchClear">✖ پاک کردن</button>
             </div>
 
-            <!-- جدول نتایج جستجوی شخص -->
             <div class="table-wrapper"
                  style="max-height:400px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:10px;">
                 <table style="min-width:auto;width:100%;">
@@ -299,6 +314,59 @@
                     <tbody id="personSearchBody">
                     <tr>
                         <td colspan="6" style="text-align:center;padding:30px;color:#6b7280;">
+                            🔍 برای جستجو، فیلترها را وارد کنید و دکمه جستجو را بزنید
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     دیالوگ جستجوی نقش‌ها (دقیقاً مثل دیالوگ جستجوی شخص)
+     ========================================================= -->
+<div class="modal-backdrop" id="roleSearchModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>جستجوی نقش‌ها</h2>
+            <button type="button" class="modal-close" id="roleSearchClose">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <!-- فیلترهای جستجوی نقش -->
+            <div class="filter-grid" style="margin-bottom:16px;">
+                <div class="field">
+                    <label for="rsRoleFaName">نام نقش (فارسی)</label>
+                    <input type="text" id="rsRoleFaName" placeholder="نام فارسی" />
+                </div>
+                <div class="field">
+                    <label for="rsRoleEnName">نام نقش (انگلیسی)</label>
+                    <input type="text" id="rsRoleEnName" placeholder="نام انگلیسی" />
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+                <button type="button" class="btn btn-primary" id="btnRoleSearch">🔍 جستجو</button>
+                <button type="button" class="btn btn-outline" id="btnRoleSearchClear">✖ پاک کردن</button>
+            </div>
+
+            <!-- جدول نتایج جستجوی نقش -->
+            <div class="table-wrapper"
+                 style="max-height:400px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:10px;">
+                <table style="min-width:auto;width:100%;">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>نام نقش (فارسی)</th>
+                        <th>نام نقش (انگلیسی)</th>
+                        <th>عملیات</th>
+                    </tr>
+                    </thead>
+                    <tbody id="roleSearchBody">
+                    <tr>
+                        <td colspan="4" style="text-align:center;padding:30px;color:#6b7280;">
                             🔍 برای جستجو، فیلترها را وارد کنید و دکمه جستجو را بزنید
                         </td>
                     </tr>

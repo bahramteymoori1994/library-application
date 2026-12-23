@@ -1,5 +1,6 @@
 /* =========================================================
    اسکریپت صفحه مدیریت کاربران (Thymeleaf + Modal)
+   شامل: انتخاب شخص + انتخاب چندگانه نقش‌ها
    ========================================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -15,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnCancel  = document.getElementById("btnCancel");
     const modalClose = document.getElementById("modalClose");
 
+    // دیالوگ جستجوی شخص
     const personSearchModal    = document.getElementById("personSearchModal");
     const personSearchClose    = document.getElementById("personSearchClose");
     const btnSelectPerson      = document.getElementById("btnSelectPerson");
@@ -22,11 +24,30 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnPersonSearchClear = document.getElementById("btnPersonSearchClear");
     const personSearchBody     = document.getElementById("personSearchBody");
 
+    // دیالوگ جستجوی نقش‌ها
+    const roleSearchModal    = document.getElementById("roleSearchModal");
+    const roleSearchClose    = document.getElementById("roleSearchClose");
+    const btnSelectRoles     = document.getElementById("btnSelectRoles");
+    const btnRoleSearch      = document.getElementById("btnRoleSearch");
+    const btnRoleSearchClear = document.getElementById("btnRoleSearchClear");
+    const roleSearchBody     = document.getElementById("roleSearchBody");
+    const uRolesDisplay      = document.getElementById("uRolesDisplay");
+    const uRolesHidden       = document.getElementById("uRolesHidden");
+
+    /* =========================================================
+       آدرس‌های API
+       ========================================================= */
     const SAVE_URL          = "/user/save";
     const UPDATE_URL        = "/user/update";
     const API_URL           = "/user/api/";
     const PERSON_SEARCH_URL = "/user/api/persons/search";
     const PERSON_API_URL    = "/user/api/person/";
+    const ROLE_SEARCH_URL   = "/user/api/roles/search";
+
+    /* =========================================================
+       وضعیت نقش‌های انتخاب‌شده
+       ========================================================= */
+    let selectedRoles = []; // [{id, roleFaName, roleEnName}]
 
     /* =========================================================
        باز کردن دیالوگ افزودن
@@ -36,17 +57,26 @@ document.addEventListener("DOMContentLoaded", () => {
         form.reset();
         form.action = SAVE_URL;
 
-        // پاک کردن فیلدهای مخفی
         document.getElementById("uId").value = "";
         document.getElementById("uVersion").value = "";
         document.getElementById("uPersonId").value = "";
         document.getElementById("uPersonDisplay").value = "";
 
+        selectedRoles = [];
+        renderSelectedRoles();
+
+        const passwordInput = document.getElementById("uPassword");
+        passwordInput.required = true;
+        const mark = document.getElementById("passwordRequiredMark");
+        if (mark) mark.style.display = "inline";
+        const hint = document.getElementById("passwordHint");
+        if (hint) hint.style.display = "none";
+
         modal.classList.add("open");
     }
 
     /* =========================================================
-       باز کردن دیالوگ ویرایش با دریافت اطلاعات از سرور
+       باز کردن دیالوگ ویرایش
        ========================================================= */
     async function openEditDialog(id) {
         try {
@@ -58,17 +88,20 @@ document.addEventListener("DOMContentLoaded", () => {
             modalTitle.textContent = "ویرایش کاربر";
             form.action = UPDATE_URL;
 
-            // پر کردن فیلدهای مخفی
             document.getElementById("uId").value = user.id ?? "";
             document.getElementById("uVersion").value = user.version ?? "";
-
-            // پر کردن فیلدهای اصلی
             document.getElementById("uUsername").value = user.username ?? "";
-            document.getElementById("uPassword").value = ""; // رمز عبور برای امنیت خالی می‌ماند
+            document.getElementById("uPassword").value = "";
             document.getElementById("uEmail").value = user.email ?? "";
             document.getElementById("uActiveStatus").value = user.activeStatus ?? "";
 
-            // شخص مرتبط (person از نوع Person است)
+            const passwordInput = document.getElementById("uPassword");
+            passwordInput.required = false;
+            const mark = document.getElementById("passwordRequiredMark");
+            if (mark) mark.style.display = "none";
+            const hint = document.getElementById("passwordHint");
+            if (hint) hint.style.display = "inline";
+
             if (user.person != null) {
                 document.getElementById("uPersonId").value = user.person.id ?? "";
                 document.getElementById("uPersonDisplay").value =
@@ -77,6 +110,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("uPersonId").value = "";
                 document.getElementById("uPersonDisplay").value = "";
             }
+
+            selectedRoles = [];
+            if (user.roles && user.roles.length > 0) {
+                selectedRoles = user.roles.map(r => ({
+                    id: r.id,
+                    roleFaName: r.roleFaName,
+                    roleEnName: r.roleEnName
+                }));
+            }
+            renderSelectedRoles();
 
             modal.classList.add("open");
         } catch (err) {
@@ -95,10 +138,13 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("uVersion").value = "";
         document.getElementById("uPersonId").value = "";
         document.getElementById("uPersonDisplay").value = "";
+
+        selectedRoles = [];
+        renderSelectedRoles();
     }
 
     /* =========================================================
-       ارسال فرم (ذخیره / ویرایش)
+       ارسال فرم
        ========================================================= */
     function submitForm() {
         if (!form.reportValidity()) return;
@@ -107,19 +153,21 @@ document.addEventListener("DOMContentLoaded", () => {
         const password = document.getElementById("uPassword").value;
         const email    = document.getElementById("uEmail").value.trim();
 
-        // اعتبارسنجی نام کاربری
         if (!/^[a-zA-Z0-9._-]{3,30}$/.test(username)) {
             showToast("نام کاربری باید ۳ تا ۳۰ کاراکتر و شامل حروف انگلیسی، اعداد، نقطه، زیرخط یا خط تیره باشد", "error");
             return;
         }
 
-        // اعتبارسنجی رمز عبور (فقط اگر وارد شده باشد)
+        const isEdit = form.action.includes("/update");
+        if (!isEdit && !password) {
+            showToast("رمز عبور الزامی است", "error");
+            return;
+        }
         if (password && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,200}$/.test(password)) {
             showToast("رمز عبور باید حداقل ۸ کاراکتر و شامل حروف بزرگ، کوچک، عدد و کاراکتر خاص باشد", "error");
             return;
         }
 
-        // اعتبارسنجی ایمیل
         if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
             showToast("ساختار ایمیل معتبر نیست", "error");
             return;
@@ -211,9 +259,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    /* =========================================================
-       انتخاب شخص از دیالوگ
-       ========================================================= */
     window.selectPerson = async function (id) {
         try {
             const res = await fetch(PERSON_API_URL + id, {
@@ -236,6 +281,133 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     /* =========================================================
+       دیالوگ جستجوی نقش‌ها (دقیقاً مثل دیالوگ شخص)
+       ========================================================= */
+    function openRoleSearchDialog() {
+        roleSearchModal.classList.add("open");
+        searchRoles();
+    }
+
+    function closeRoleSearchDialog() {
+        roleSearchModal.classList.remove("open");
+        document.getElementById("rsRoleFaName").value = "";
+        document.getElementById("rsRoleEnName").value = "";
+        roleSearchBody.innerHTML = `
+            <tr>
+                <td colspan="4" style="text-align:center;padding:30px;color:#6b7280;">
+                    🔍 برای جستجو، فیلترها را وارد کنید و دکمه جستجو را بزنید
+                </td>
+            </tr>`;
+    }
+
+    async function searchRoles() {
+        const roleFaName = document.getElementById("rsRoleFaName").value.trim();
+        const roleEnName = document.getElementById("rsRoleEnName").value.trim();
+
+        const params = new URLSearchParams();
+        if (roleFaName) params.append("roleFaName", roleFaName);
+        if (roleEnName) params.append("roleEnName", roleEnName);
+
+        roleSearchBody.innerHTML = `
+            <tr>
+                <td colspan="4" style="text-align:center;padding:30px;color:#6b7280;">
+                    در حال جستجو...
+                </td>
+            </tr>`;
+
+        try {
+            const res = await fetch(ROLE_SEARCH_URL + "?" + params.toString(), {
+                headers: { "Accept": "application/json" }
+            });
+            if (!res.ok) throw new Error("خطا در جستجوی نقش");
+
+            const roles = await res.json();
+
+            if (!roles || roles.length === 0) {
+                roleSearchBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align:center;padding:30px;color:#6b7280;">
+                            📭 هیچ نقشی یافت نشد
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            roleSearchBody.innerHTML = roles.map((r, idx) => {
+                const isSelected = selectedRoles.some(sr => sr.id === r.id);
+                return `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td>${escapeHtml(r.roleFaName)}</td>
+                        <td dir="ltr">${escapeHtml(r.roleEnName)}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-primary"
+                                    onclick="selectRole(${r.id}, '${escapeHtml(r.roleFaName)}', '${escapeHtml(r.roleEnName)}')">
+                                ${isSelected ? "✅ انتخاب شده" : "✅ انتخاب"}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        } catch (err) {
+            console.error(err);
+            roleSearchBody.innerHTML = `
+                <tr>
+                    <td colspan="4" style="text-align:center;padding:30px;color:#ef4444;">
+                        ⚠️ خطا در جستجوی نقش
+                    </td>
+                </tr>`;
+            showToast("خطا در جستجوی نقش", "error");
+        }
+    }
+
+    window.selectRole = function (id, roleFaName, roleEnName) {
+        const exists = selectedRoles.some(r => r.id === id);
+        if (exists) {
+            selectedRoles = selectedRoles.filter(r => r.id !== id);
+            showToast("نقش از انتخاب حذف شد", "info");
+        } else {
+            selectedRoles.push({ id, roleFaName, roleEnName });
+            showToast("نقش انتخاب شد", "success");
+        }
+        renderSelectedRoles();
+        searchRoles(); // به‌روزرسانی وضعیت دکمه‌ها
+    };
+
+    /* =========================================================
+       رندر نقش‌های انتخاب‌شده در فرم اصلی
+       ========================================================= */
+    function renderSelectedRoles() {
+        if (selectedRoles.length === 0) {
+            uRolesDisplay.innerHTML = `<span style="color:#9ca3af;font-size:0.85rem;">نقشی انتخاب نشده است</span>`;
+        } else {
+            uRolesDisplay.innerHTML = selectedRoles.map(r => `
+                <span class="badge badge-blue" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;">
+                    ${escapeHtml(r.roleFaName)}
+                    <button type="button" class="role-remove" data-id="${r.id}"
+                            style="background:none;border:none;cursor:pointer;color:inherit;font-size:1.1rem;line-height:1;padding:0 2px;">×</button>
+                </span>
+            `).join("");
+        }
+
+        uRolesHidden.innerHTML = selectedRoles.map((r, idx) => `
+            <input type="hidden" name="roles[${idx}].id" value="${r.id}" />
+        `).join("");
+
+        document.querySelectorAll(".role-remove").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.preventDefault();
+                const id = Number(btn.dataset.id);
+                selectedRoles = selectedRoles.filter(r => r.id !== id);
+                renderSelectedRoles();
+                if (roleSearchModal.classList.contains("open")) {
+                    searchRoles();
+                }
+            });
+        });
+    }
+
+    /* =========================================================
        رویدادها
        ========================================================= */
     if (btnAdd)     btnAdd.addEventListener("click", openAddDialog);
@@ -249,7 +421,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // رویدادهای دیالوگ جستجوی شخص
+    // دیالوگ شخص
     if (btnSelectPerson)      btnSelectPerson.addEventListener("click", openPersonSearchDialog);
     if (personSearchClose)    personSearchClose.addEventListener("click", closePersonSearchDialog);
     if (btnPersonSearch)      btnPersonSearch.addEventListener("click", searchPersons);
@@ -266,10 +438,28 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // دیالوگ نقش
+    if (btnSelectRoles)      btnSelectRoles.addEventListener("click", openRoleSearchDialog);
+    if (roleSearchClose)     roleSearchClose.addEventListener("click", closeRoleSearchDialog);
+    if (btnRoleSearch)       btnRoleSearch.addEventListener("click", searchRoles);
+    if (btnRoleSearchClear)  btnRoleSearchClear.addEventListener("click", () => {
+        document.getElementById("rsRoleFaName").value = "";
+        document.getElementById("rsRoleEnName").value = "";
+        searchRoles();
+    });
+
+    if (roleSearchModal) {
+        roleSearchModal.addEventListener("click", (e) => {
+            if (e.target === roleSearchModal) closeRoleSearchDialog();
+        });
+    }
+
     // کلید Escape
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-            if (personSearchModal?.classList.contains("open")) {
+            if (roleSearchModal?.classList.contains("open")) {
+                closeRoleSearchDialog();
+            } else if (personSearchModal?.classList.contains("open")) {
                 closePersonSearchDialog();
             } else if (modal?.classList.contains("open")) {
                 closeDialog();
@@ -290,8 +480,21 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // جستجو با Enter در دیالوگ نقش
+    ["rsRoleFaName", "rsRoleEnName"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    searchRoles();
+                }
+            });
+        }
+    });
+
     /* =========================================================
-       حذف خودکار پیام‌های موفقیت / خطا
+       حذف خودکار پیام‌ها
        ========================================================= */
     document.querySelectorAll(".toast").forEach((el) => {
         setTimeout(() => {
@@ -302,9 +505,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 3500);
     });
 
-    /* =========================================================
-       در دسترس قرار دادن openEditDialog برای onclick در HTML
-       ========================================================= */
     window.openEditDialog = openEditDialog;
 
 });

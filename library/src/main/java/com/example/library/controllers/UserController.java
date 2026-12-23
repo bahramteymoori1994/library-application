@@ -1,11 +1,14 @@
 package com.example.library.controllers;
 
 import com.example.library.model.dtos.request.PersonRequestDto;
+import com.example.library.model.dtos.request.RoleRequestDto;
 import com.example.library.model.dtos.request.UserRequestDto;
 import com.example.library.model.dtos.response.PersonResponseDto;
+import com.example.library.model.dtos.response.RoleResponseDto;
 import com.example.library.model.dtos.response.UserResponseDto;
 import com.example.library.model.dtos.view.UserViewDto;
 import com.example.library.services.interfaces.PersonService;
+import com.example.library.services.interfaces.RoleService;
 import com.example.library.services.interfaces.UserService;
 import com.example.library.services.view.UserPersonViewService;
 import org.springframework.stereotype.Controller;
@@ -22,11 +25,13 @@ public class UserController {
     private final UserService userService;
     private final UserPersonViewService userPersonViewService;
     private final PersonService personService;
+    private final RoleService roleService;
 
-    public UserController(UserService userService, UserPersonViewService userPersonViewService, PersonService personService) {
+    public UserController(UserService userService, UserPersonViewService userPersonViewService, PersonService personService, RoleService roleService) {
         this.userService = userService;
         this.userPersonViewService = userPersonViewService;
         this.personService = personService;
+        this.roleService = roleService;
     }
 
     @GetMapping({"", "/", "/list"})
@@ -109,5 +114,18 @@ public class UserController {
     @ResponseBody
     public PersonResponseDto getPersonForUser(@PathVariable Long id) {
         return personService.findById(id);
+    }
+
+    @GetMapping("/api/roles/search")
+    @ResponseBody
+    public List<RoleResponseDto> searchRolesForUser(
+            @RequestParam(required = false) String roleFaName,
+            @RequestParam(required = false) String roleEnName) {
+
+        RoleRequestDto filter = new RoleRequestDto();
+        filter.setRoleFaName(roleFaName);
+        filter.setRoleEnName(roleEnName);
+
+        return roleService.findAllRolesSpecification(filter);
     }
 }

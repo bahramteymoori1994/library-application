@@ -4,12 +4,13 @@ import com.example.library.converters.UserConverter;
 import com.example.library.exceptions.CheckUniqueFieldsException;
 import com.example.library.exceptions.IdNotFoundException;
 import com.example.library.exceptions.InputNullException;
-import com.example.library.exceptions.ReferenceNameNotFoundException;
 import com.example.library.model.dtos.request.UserRequestDto;
 import com.example.library.model.dtos.response.UserResponseDto;
 import com.example.library.model.entities.Person;
+import com.example.library.model.entities.Role;
 import com.example.library.model.entities.User;
 import com.example.library.repositories.PersonRepository;
+import com.example.library.repositories.RoleRepository;
 import com.example.library.repositories.UserRepository;
 import com.example.library.services.interfaces.UserService;
 import com.example.library.utils.ReferenceValueReader;
@@ -17,6 +18,7 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -28,13 +30,15 @@ public class UserServiceImpl implements UserService {
     private final UserConverter userConverter;
     private final ReferenceValueReader referenceValueReader;
     private final PersonRepository personRepository;
+    private final RoleRepository roleRepository;
     private final ResourceBundle RESOURCE_BUNDLE =  ResourceBundle.getBundle("resourceBundle");
 
-    public UserServiceImpl(UserRepository userRepository, UserConverter userConverter, ReferenceValueReader referenceValueReader, PersonRepository personRepository) {
+    public UserServiceImpl(UserRepository userRepository, UserConverter userConverter, ReferenceValueReader referenceValueReader, PersonRepository personRepository, RoleRepository roleRepository) {
         this.userRepository = userRepository;
         this.userConverter = userConverter;
         this.referenceValueReader = referenceValueReader;
         this.personRepository = personRepository;
+        this.roleRepository = roleRepository;
     }
 
     @Override
@@ -90,6 +94,7 @@ public class UserServiceImpl implements UserService {
                 checkUserUniqueFields(userRequestDto);
                 validateValuesFromReader(userRequestDto);
                 checkPerson(userRequestDto);
+                checkRoles(userRequestDto);
 
                 User user = userConverter.convertToEntity(userRequestDto);
                 User savedUser = userRepository.save(user);
@@ -196,6 +201,31 @@ public class UserServiceImpl implements UserService {
         }
         catch(Exception exception){
             exception.printStackTrace();
+        }
+    }
+
+    private void checkRoles(UserRequestDto userRequestDto) {
+        try {
+            if (userRequestDto != null && userRequestDto.getRoles() != null) {
+                List<Role> roles = new ArrayList<>();
+
+                for (Role role : userRequestDto.getRoles()) {
+                    if (role.getId() != null) {
+                        Role findRoleById = roleRepository.findById(role.getId()).orElse(null);
+
+                        if (findRoleById != null) {
+                            roles.add(findRoleById);
+                        }
+                        else {
+                            throw new IdNotFoundException(Role.class, RESOURCE_BUNDLE.getString("role_id_not_found"));
+                        }
+                    }
+                }
+                userRequestDto.setRoles(roles);
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+            throw exception;
         }
     }
 

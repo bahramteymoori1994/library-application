@@ -1,10 +1,13 @@
 package com.example.library.model.dtos.response;
 
 import com.example.library.model.entities.Person;
+import com.example.library.model.entities.Role;
 import lombok.ToString;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @ToString
 public class UserResponseDto {
@@ -21,6 +24,7 @@ public class UserResponseDto {
     private String modifiedBy;
     private Integer version;
     private Byte activeStatus;
+    private List<Role> roles = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -28,6 +32,15 @@ public class UserResponseDto {
 
     public UserResponseDto setId(Long id) {
         this.id = id;
+        return this;
+    }
+
+    public List<Role> getRoles() {
+        return roles;
+    }
+
+    public UserResponseDto setRoles(List<Role> roles) {
+        this.roles = roles;
         return this;
     }
 
