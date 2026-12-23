@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مدیریت نقش‌ها | Role Management</title>
+
+    <!-- فونت فارسی وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- استایل صفحه -->
+    <link rel="stylesheet" th:href="@{/css/role.css}" />
+</head>
+<body>
+<div class="container">
+
+    <!-- =========================================================
+         سربرگ
+         ========================================================= -->
+    <header class="page-header">
+        <div class="title-box">
+            <h1><span class="icon">🛡️</span> مدیریت نقش‌ها</h1>
+            <p>مشاهده، جستجو و مدیریت نقش‌های سیستم</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/role/list}" class="btn btn-outline">🔄 بروزرسانی</a>
+            <button type="button" class="btn btn-primary" id="btnAdd">➕ افزودن نقش</button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         پیام موفقیت / خطا
+         ========================================================= -->
+    <div th:if="${successMessage}"
+         class="toast success"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}"
+         class="toast error"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- =========================================================
+         جستجو و فیلتر
+         ========================================================= -->
+    <section class="card filter-card">
+        <form th:action="@{/role/search}"
+              th:object="${roleRequestDto}"
+              method="post">
+
+            <div class="filter-grid">
+                <div class="field">
+                    <label for="fRoleFaName">نام نقش (فارسی)</label>
+                    <input type="text" id="fRoleFaName" th:field="*{roleFaName}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fRoleEnName">نام نقش (انگلیسی)</label>
+                    <input type="text" id="fRoleEnName" th:field="*{roleEnName}" placeholder="" />
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">🔍 جستجو</button>
+                <a th:href="@{/role/list}" class="btn btn-outline">✖ پاک کردن فیلترها</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- =========================================================
+         جدول نقش‌ها
+         ========================================================= -->
+    <section class="card table-card">
+        <div class="table-toolbar">
+            <span class="count">
+                تعداد نتایج:
+                <strong th:text="${#lists.size(roles)}"></strong>
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>نام نقش (فارسی)</th>
+                    <th>نام نقش (انگلیسی)</th>
+                    <th>تاریخ ایجاد</th>
+                    <th>ایجاد کننده</th>
+                    <th>عملیات</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <!-- حالت خالی -->
+                <tr th:if="${#lists.isEmpty(roles)}">
+                    <td colspan="6"
+                        style="text-align:center;padding:40px;color:#6b7280;">
+                        📭 هیچ نقشی یافت نشد
+                    </td>
+                </tr>
+
+                <!-- ردیف‌های جدول -->
+                <tr th:each="role, iterStat : ${roles}">
+                    <td th:text="${iterStat.index + 1}"></td>
+                    <td th:text="${role.roleFaName}"></td>
+                    <td dir="ltr" th:text="${role.roleEnName}"></td>
+                    <td dir="ltr" th:text="${role.createdDate}"></td>
+                    <td th:text="${role.createdBy}"></td>
+
+                    <!-- عملیات -->
+                    <td>
+                        <div class="row-actions">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline"
+                                    th:attr="data-id=${role.id}"
+                                    th:onclick="'openEditDialog(' + ${role.id} + ')'">
+                                ✏️ ویرایش
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<!-- =========================================================
+     دیالوگ افزودن / ویرایش نقش
+     ========================================================= -->
+<div class="modal-backdrop" id="roleModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="modalTitle">افزودن نقش</h2>
+            <button type="button" class="modal-close" id="modalClose">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <form id="roleForm"
+                  th:action="@{/role/save}"
+                  method="post">
+
+                <!-- فیلدهای مخفی -->
+                <input type="hidden" id="rId" name="id" />
+                <input type="hidden" id="rVersion" name="version" />
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label>نام نقش (فارسی) <span class="req">*</span></label>
+                        <input type="text" id="rRoleFaName" name="roleFaName"
+                               required maxlength="50"
+                               placeholder="مثلاً مدیر سیستم" />
+                    </div>
+                    <div class="field">
+                        <label>نام نقش (انگلیسی) <span class="req">*</span></label>
+                        <input type="text" id="rRoleEnName" name="roleEnName"
+                               required maxlength="50"
+                               pattern="^[a-zA-Z0-9._-]{3,50}$"
+                               title="۳ تا ۵۰ کاراکتر: حروف انگلیسی، اعداد، نقطه، زیرخط، خط تیره"
+                               placeholder="مثلاً ROLE_ADMIN" />
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="btnCancel">انصراف</button>
+            <button type="button" class="btn btn-primary" id="btnSave">💾 ذخیره</button>
+        </div>
+    </div>
+</div>
+
+<!-- اعلان -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- اسکریپت صفحه -->
+<script th:src="@{/js/role.js}"></script>
+</body>
+</html>
