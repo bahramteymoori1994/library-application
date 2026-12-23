@@ -21,6 +21,7 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 
 @Service
 public class PersonServiceImpl implements PersonService {
@@ -268,5 +269,14 @@ public class PersonServiceImpl implements PersonService {
         else{
             throw new InputNullException(Person.class, RESOURCE_BUNDLE.getString("person_input_null"));
         }
+    }
+
+    @Override
+    public List<PersonResponseDto> findAllPeopleLimitByTen() {
+        List<Person> findTopTen = personRepository.findAll().stream()
+                .limit(10)
+                .toList();
+
+        return personConverter.convertToDtoList(findTopTen);
     }
 }

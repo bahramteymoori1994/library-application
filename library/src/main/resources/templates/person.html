@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مدیریت اشخاص | Person Management</title>
+
+    <!-- فونت فارسی وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- استایل صفحه -->
+    <link rel="stylesheet" th:href="@{/css/person.css}" />
+</head>
+<body>
+<div class="container">
+
+    <!-- =========================================================
+         سربرگ
+         ========================================================= -->
+    <header class="page-header">
+        <div class="title-box">
+            <h1><span class="icon">👤</span> مدیریت اشخاص</h1>
+            <p>مشاهده، جستجو و مدیریت اطلاعات اشخاص</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/person/list}" class="btn btn-outline">🔄 بروزرسانی</a>
+            <button type="button" class="btn btn-primary" id="btnAdd">➕ افزودن شخص</button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         پیام موفقیت / خطا
+         ========================================================= -->
+    <div th:if="${successMessage}"
+         class="toast success"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}"
+         class="toast error"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- =========================================================
+         جستجو و فیلتر
+         ========================================================= -->
+    <section class="card filter-card">
+        <form th:action="@{/person/search}"
+              th:object="${personRequestDto}"
+              method="post">
+
+            <div class="filter-grid">
+                <div class="field">
+                    <label for="fFirstName">نام</label>
+                    <input type="text" id="fFirstName" th:field="*{firstName}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fLastName">نام خانوادگی</label>
+                    <input type="text" id="fLastName" th:field="*{lastName}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fNationalCode">کد ملی</label>
+                    <input type="text" id="fNationalCode" th:field="*{nationalCode}" maxlength="10" placeholder="۱۰ رقم" />
+                </div>
+                <div class="field">
+                    <label for="fPhoneNumber">تلفن همراه</label>
+                    <input type="text" id="fPhoneNumber" th:field="*{phoneNumber}" maxlength="11" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fPhone">تلفن ثابت</label>
+                    <input type="text" id="fPhone" th:field="*{phone}" maxlength="11" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fGender">جنسیت</label>
+                    <select id="fGender" th:field="*{gender}">
+                        <option value="">همه</option>
+                        <option value="1">مرد</option>
+                        <option value="2">زن</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fMarriageStatus">وضعیت تاهل</label>
+                    <select id="fMarriageStatus" th:field="*{marriageStatus}">
+                        <option value="">همه</option>
+                        <option value="1">مجرد</option>
+                        <option value="2">متأهل</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fMilitaryServiceStatus">وضعیت خدمت</label>
+                    <select id="fMilitaryServiceStatus" th:field="*{militaryServiceStatus}">
+                        <option value="">همه</option>
+                        <option value="1">معاف</option>
+                        <option value="2">انجام شده</option>
+                        <option value="3">در حال خدمت</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">🔍 جستجو</button>
+                <a th:href="@{/person/list}" class="btn btn-outline">✖ پاک کردن فیلترها</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- =========================================================
+         جدول اشخاص
+         ========================================================= -->
+    <section class="card table-card">
+        <div class="table-toolbar">
+            <span class="count">
+                تعداد نتایج:
+                <strong th:text="${#lists.size(people)}"></strong>
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>نام</th>
+                    <th>نام خانوادگی</th>
+                    <th>کد ملی</th>
+                    <th>شماره شناسنامه</th>
+                    <th>محل تولد</th>
+                    <th>نام پدر</th>
+                    <th>تاریخ تولد</th>
+                    <th>جنسیت</th>
+                    <th>تلفن همراه</th>
+                    <th>تلفن ثابت</th>
+                    <th>وضعیت تاهل</th>
+                    <th>وضعیت خدمت</th>
+                    <th>عملیات</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <!-- حالت خالی -->
+                <tr th:if="${#lists.isEmpty(people)}">
+                    <td colspan="14"
+                        style="text-align:center;padding:40px;color:#6b7280;">
+                        📭 هیچ شخصی یافت نشد
+                    </td>
+                </tr>
+
+                <!-- ردیف‌های جدول - همه مقادیر از سرویس -->
+                <tr th:each="person, iterStat : ${people}">
+                    <td th:text="${iterStat.index + 1}"></td>
+                    <td th:text="${person.firstName}"></td>
+                    <td th:text="${person.lastName}"></td>
+                    <td dir="ltr" th:text="${person.nationalCode}"></td>
+                    <td dir="ltr" th:text="${person.identityNumber}"></td>
+                    <td th:text="${person.birthPlace}"></td>
+                    <td th:text="${person.fatherName}"></td>
+                    <td dir="ltr" th:text="${person.birthDate}"></td>
+
+                    <!-- جنسیت -->
+                    <td>
+                        <span th:if="${person.gender == 1}" class="badge badge-blue">مرد</span>
+                        <span th:if="${person.gender == 2}" class="badge badge-amber">زن</span>
+                        <span th:if="${person.gender == null}" class="badge badge-gray">—</span>
+                    </td>
+
+                    <td dir="ltr" th:text="${person.phoneNumber}"></td>
+
+                    <!-- تلفن ثابت -->
+                    <td dir="ltr"
+                        th:text="${person.phone != null and person.phone != ''} ? ${person.phone} : '—'"></td>
+
+                    <!-- وضعیت تاهل -->
+                    <td>
+                        <span th:if="${person.marriageStatus == 1}" class="badge badge-gray">مجرد</span>
+                        <span th:if="${person.marriageStatus == 2}" class="badge badge-green">متأهل</span>
+                        <span th:if="${person.marriageStatus == 3}" class="badge badge-green">مطلقه</span>
+                        <span th:if="${person.marriageStatus == 4}" class="badge badge-green">بیوه</span>
+                        <span th:if="${person.marriageStatus == null}" class="badge badge-gray">—</span>
+                    </td>
+
+                    <!-- وضعیت خدمت -->
+                    <td>
+                        <span th:if="${person.militaryServiceStatus == 1}" class="badge badge-green">مشمول به خدمت</span>
+                        <span th:if="${person.militaryServiceStatus == 2}" class="badge badge-blue">اتمام خدمت</span>
+                        <span th:if="${person.militaryServiceStatus == 3}" class="badge badge-amber">معاف از خدمت</span>
+                        <span th:if="${person.militaryServiceStatus == 4}" class="badge badge-amber">در حال خدمت</span>
+                        <span th:if="${person.militaryServiceStatus == null}" class="badge badge-gray">—</span>
+                    </td>
+
+                    <!-- عملیات -->
+                    <td>
+                        <div class="row-actions">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline"
+                                    th:attr="data-id=${person.id}"
+                                    th:onclick="'openEditDialog(' + ${person.id} + ')'">
+                                ✏️ ویرایش
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<!-- =========================================================
+     دیالوگ افزودن / ویرایش شخص
+     ========================================================= -->
+<div class="modal-backdrop" id="personModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="modalTitle">افزودن شخص</h2>
+            <button type="button" class="modal-close" id="modalClose">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <form id="personForm"
+                  th:action="@{/person/save}"
+                  method="post">
+
+                <!-- فیلدهای مخفی -->
+                <input type="hidden" id="pId" name="id" />
+                <input type="hidden" id="pVersion" name="version" />
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label>نام <span class="req">*</span></label>
+                        <input type="text" id="pFirstName" name="firstName"
+                               required minlength="3" maxlength="30" />
+                    </div>
+                    <div class="field">
+                        <label>نام خانوادگی <span class="req">*</span></label>
+                        <input type="text" id="pLastName" name="lastName"
+                               required minlength="3" maxlength="50" />
+                    </div>
+                    <div class="field">
+                        <label>کد ملی <span class="req">*</span></label>
+                        <input type="text" id="pNationalCode" name="nationalCode"
+                               required pattern="^[0-9]{10}$" maxlength="10" />
+                    </div>
+                    <div class="field">
+                        <label>شماره شناسنامه <span class="req">*</span></label>
+                        <input type="text" id="pIdentityNumber" name="identityNumber"
+                               required minlength="2" maxlength="10" />
+                    </div>
+                    <div class="field">
+                        <label>محل تولد <span class="req">*</span></label>
+                        <input type="text" id="pBirthPlace" name="birthPlace"
+                               required maxlength="30" />
+                    </div>
+                    <div class="field">
+                        <label>نام پدر <span class="req">*</span></label>
+                        <input type="text" id="pFatherName" name="fatherName"
+                               required minlength="2" maxlength="30" />
+                    </div>
+                    <div class="field">
+                        <label>تاریخ تولد <span class="req">*</span></label>
+                        <input type="date" id="pBirthDate" name="birthDate" required />
+                    </div>
+                    <div class="field">
+                        <label>جنسیت <span class="req">*</span></label>
+                        <select id="pGender" name="gender" required>
+                            <option value="">انتخاب کنید</option>
+                            <option value="1">مرد</option>
+                            <option value="2">زن</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>تلفن همراه <span class="req">*</span></label>
+                        <input type="text" id="pPhoneNumber" name="phoneNumber"
+                               required maxlength="11" />
+                    </div>
+                    <div class="field">
+                        <label>تلفن ثابت</label>
+                        <input type="text" id="pPhone" name="phone" maxlength="11" />
+                    </div>
+                    <div class="field">
+                        <label>وضعیت تاهل <span class="req">*</span></label>
+                        <select id="pMarriageStatus" name="marriageStatus" required>
+                            <option value="">انتخاب کنید</option>
+                            <option value="1">مجرد</option>
+                            <option value="2">متأهل</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>وضعیت خدمت سربازی</label>
+                        <select id="pMilitaryServiceStatus" name="militaryServiceStatus">
+                            <option value="">انتخاب کنید</option>
+                            <option value="1">معاف</option>
+                            <option value="2">انجام شده</option>
+                            <option value="3">در حال خدمت</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="btnCancel">انصراف</button>
+            <button type="button" class="btn btn-primary" id="btnSave">💾 ذخیره</button>
+        </div>
+    </div>
+</div>
+
+<!-- اعلان -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- اسکریپت صفحه -->
+<script th:src="@{/js/person.js}"></script>
+</body>
+</html>

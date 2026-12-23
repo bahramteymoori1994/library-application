@@ -13,6 +13,7 @@ public interface PersonService extends AbstractBaseService<PersonRequestDto, Per
     PersonResponseDto findPersonByPhoneNumber(String phoneNumber);
     PersonResponseDto findPersonByPhone(String phone);
     List<PersonResponseDto> personSearchSpecification(PersonRequestDto personRequestDto);
+    List<PersonResponseDto> findAllPeopleLimitByTen();
     default void fillPersonCreatedFields(PersonRequestDto personRequestDto){
         personRequestDto
                 .setCreatedDate(LocalDate.now())
