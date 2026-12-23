@@ -25,8 +25,8 @@ public class PersonController {
         List<PersonResponseDto> people = personService.findAllPeopleLimitByTen();
         model.addAttribute("people", people);
         model.addAttribute("personRequestDto", new PersonRequestDto());
-        model.addAttribute("mode", "list"); // برای نمایش جدول
-        return "person"; // person.html در templates
+        model.addAttribute("mode", "list");
+        return "person";
     }
 
     @PostMapping("/search")

@@ -32,4 +32,20 @@ public class ReferenceValueReader {
             throw new ReferenceNameNotFoundException(ReferenceValueReader.class, RESOURCE_BUNDLE.getString("reference_value_not_found"));
         }
     }
+
+    public void checkValuesFromReader(String referenceName, Byte value){
+        try{
+            if( StringUtils.hasText(referenceName) && value != null){
+                List<ReferenceValueViewTable> values = referenceValueRepository.findAllValuesByEnglishReferenceName(referenceName);
+                boolean valid = values.stream().anyMatch(referenceValue -> value.equals(referenceValue.getValueIndex()));
+
+                if(!valid){
+                    throw new ReferenceNameNotFoundException(ReferenceValueReader.class, RESOURCE_BUNDLE.getString("reference_value_wrong"));
+                }
+            }
+        }
+        catch(Exception exception){
+            exception.printStackTrace();
+        }
+    }
 }

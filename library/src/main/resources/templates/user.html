@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مدیریت کاربران | User Management</title>
+
+    <!-- فونت فارسی وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- استایل صفحه (مشترک با person) -->
+    <link rel="stylesheet" th:href="@{/css/user.css}" />
+</head>
+<body>
+<div class="container">
+
+    <!-- =========================================================
+         سربرگ
+         ========================================================= -->
+    <header class="page-header">
+        <div class="title-box">
+            <h1><span class="icon">👤</span> مدیریت کاربران</h1>
+            <p>مشاهده، جستجو و مدیریت اطلاعات کاربران</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/user/list}" class="btn btn-outline">🔄 بروزرسانی</a>
+            <button type="button" class="btn btn-primary" id="btnAdd">➕ افزودن کاربر</button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         پیام موفقیت / خطا
+         ========================================================= -->
+    <div th:if="${successMessage}"
+         class="toast success"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}"
+         class="toast error"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- =========================================================
+         جستجو و فیلتر (بر اساس UserViewDto)
+         ========================================================= -->
+    <section class="card filter-card">
+        <form th:action="@{/user/search}"
+              th:object="${userViewDto}"
+              method="post">
+
+            <div class="filter-grid">
+                <div class="field">
+                    <label for="fUsername">نام کاربری</label>
+                    <input type="text" id="fUsername" th:field="*{username}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fEmail">ایمیل</label>
+                    <input type="text" id="fEmail" th:field="*{email}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fFirstName">نام</label>
+                    <input type="text" id="fFirstName" th:field="*{firstName}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fLastName">نام خانوادگی</label>
+                    <input type="text" id="fLastName" th:field="*{lastName}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fNationalCode">کد ملی</label>
+                    <input type="text" id="fNationalCode" th:field="*{nationalCode}" maxlength="10" placeholder="۱۰ رقم" />
+                </div>
+                <div class="field">
+                    <label for="fActiveStatus">وضعیت</label>
+                    <select id="fActiveStatus" th:field="*{activeStatus}">
+                        <option value="">همه</option>
+                        <option value="1">فعال</option>
+                        <option value="2">غیرفعال</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="fCreatedBy">ایجاد کننده</label>
+                    <input type="text" id="fCreatedBy" th:field="*{createdBy}" placeholder="" />
+                </div>
+                <div class="field">
+                    <label for="fCreatedDate">تاریخ ایجاد</label>
+                    <input type="date" id="fCreatedDate" th:field="*{createdDate}" />
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">🔍 جستجو</button>
+                <a th:href="@{/user/list}" class="btn btn-outline">✖ پاک کردن فیلترها</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- =========================================================
+         جدول کاربران (بر اساس UserViewDto)
+         ========================================================= -->
+    <section class="card table-card">
+        <div class="table-toolbar">
+            <span class="count">
+                تعداد نتایج:
+                <strong th:text="${#lists.size(users)}"></strong>
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>نام کاربری</th>
+                    <th>ایمیل</th>
+                    <th>نام</th>
+                    <th>نام خانوادگی</th>
+                    <th>کد ملی</th>
+                    <th>وضعیت</th>
+                    <th>تاریخ ایجاد</th>
+                    <th>ایجاد کننده</th>
+                    <th>عملیات</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <!-- حالت خالی -->
+                <tr th:if="${#lists.isEmpty(users)}">
+                    <td colspan="10"
+                        style="text-align:center;padding:40px;color:#6b7280;">
+                        📭 هیچ کاربری یافت نشد
+                    </td>
+                </tr>
+
+                <!-- ردیف‌های جدول - مقادیر از UserViewDto -->
+                <tr th:each="user, iterStat : ${users}">
+                    <td th:text="${iterStat.index + 1}"></td>
+                    <td th:text="${user.username}"></td>
+                    <td dir="ltr" th:text="${user.email}"></td>
+                    <td th:text="${user.firstName}"></td>
+                    <td th:text="${user.lastName}"></td>
+                    <td dir="ltr" th:text="${user.nationalCode}"></td>
+
+                    <!-- وضعیت -->
+                    <td>
+                        <span th:if="${user.activeStatus == 1}" class="badge badge-green">فعال</span>
+                        <span th:if="${user.activeStatus == 2}" class="badge badge-red">غیرفعال</span>
+                        <span th:if="${user.activeStatus == null}" class="badge badge-gray">—</span>
+                    </td>
+
+                    <td dir="ltr" th:text="${user.createdDate}"></td>
+                    <td th:text="${user.createdBy}"></td>
+
+                    <!-- عملیات -->
+                    <td>
+                        <div class="row-actions">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline"
+                                    th:attr="data-id=${user.userId}"
+                                    th:onclick="'openEditDialog(' + ${user.userId} + ')'">
+                                ✏️ ویرایش
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<!-- =========================================================
+     دیالوگ افزودن / ویرایش کاربر
+     ========================================================= -->
+<div class="modal-backdrop" id="userModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="modalTitle">افزودن کاربر</h2>
+            <button type="button" class="modal-close" id="modalClose">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <form id="userForm"
+                  th:action="@{/user/save}"
+                  method="post">
+
+                <!-- فیلدهای مخفی -->
+                <input type="hidden" id="uId" name="id" />
+                <input type="hidden" id="uVersion" name="version" />
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label>نام کاربری <span class="req">*</span></label>
+                        <input type="text" id="uUsername" name="username"
+                               required
+                               pattern="^[a-zA-Z0-9._-]{3,30}$"
+                               maxlength="30"
+                               title="۳ تا ۳۰ کاراکتر: حروف انگلیسی، اعداد، نقطه، زیرخط، خط تیره" />
+                    </div>
+                    <div class="field">
+                        <label>رمز عبور <span class="req">*</span></label>
+                        <input type="password" id="uPassword" name="password"
+                               required
+                               pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,200}$"
+                               title="حداقل ۸ کاراکتر شامل حروف بزرگ، کوچک، عدد و کاراکتر خاص" />
+                    </div>
+                    <div class="field">
+                        <label>ایمیل <span class="req">*</span></label>
+                        <input type="email" id="uEmail" name="email"
+                               required
+                               pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
+                               maxlength="50"
+                               title="ساختار ایمیل معتبر نیست" />
+                    </div>
+                    <div class="field">
+                        <label>وضعیت <span class="req">*</span></label>
+                        <select id="uActiveStatus" name="activeStatus" required>
+                            <option value="">انتخاب کنید</option>
+                            <option value="1">فعال</option>
+                            <option value="2">غیرفعال</option>
+                        </select>
+                    </div>
+
+                    <!-- فیلد انتخاب شخص (person از نوع Person است) -->
+                    <div class="field full">
+                        <label>شخص مرتبط</label>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="hidden" id="uPersonId" name="person.id" />
+                            <input type="text" id="uPersonDisplay" readonly
+                                   placeholder="شخصی انتخاب نشده است"
+                                   style="flex:1;background:#f9fafb;cursor:not-allowed;" />
+                            <button type="button" class="btn btn-outline" id="btnSelectPerson">
+                                🔍 جستجوی شخص
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="btnCancel">انصراف</button>
+            <button type="button" class="btn btn-primary" id="btnSave">💾 ذخیره</button>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     دیالوگ جستجوی شخص
+     ========================================================= -->
+<div class="modal-backdrop" id="personSearchModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>جستجوی شخص</h2>
+            <button type="button" class="modal-close" id="personSearchClose">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <!-- فیلترهای جستجوی شخص -->
+            <div class="filter-grid" style="margin-bottom:16px;">
+                <div class="field">
+                    <label for="psFirstName">نام</label>
+                    <input type="text" id="psFirstName" placeholder="نام" />
+                </div>
+                <div class="field">
+                    <label for="psLastName">نام خانوادگی</label>
+                    <input type="text" id="psLastName" placeholder="نام خانوادگی" />
+                </div>
+                <div class="field">
+                    <label for="psNationalCode">کد ملی</label>
+                    <input type="text" id="psNationalCode" maxlength="10" placeholder="۱۰ رقم" />
+                </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+                <button type="button" class="btn btn-primary" id="btnPersonSearch">🔍 جستجو</button>
+                <button type="button" class="btn btn-outline" id="btnPersonSearchClear">✖ پاک کردن</button>
+            </div>
+
+            <!-- جدول نتایج جستجوی شخص -->
+            <div class="table-wrapper"
+                 style="max-height:400px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:10px;">
+                <table style="min-width:auto;width:100%;">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>نام</th>
+                        <th>نام خانوادگی</th>
+                        <th>کد ملی</th>
+                        <th>تلفن همراه</th>
+                        <th>عملیات</th>
+                    </tr>
+                    </thead>
+                    <tbody id="personSearchBody">
+                    <tr>
+                        <td colspan="6" style="text-align:center;padding:30px;color:#6b7280;">
+                            🔍 برای جستجو، فیلترها را وارد کنید و دکمه جستجو را بزنید
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- اعلان -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- اسکریپت صفحه -->
+<script th:src="@{/js/user.js}"></script>
+</body>
+</html>

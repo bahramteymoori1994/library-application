@@ -21,7 +21,6 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
-import java.util.stream.Collectors;
 
 @Service
 public class PersonServiceImpl implements PersonService {
@@ -199,27 +198,11 @@ public class PersonServiceImpl implements PersonService {
         }
     }
 
-    private void checkValuesFromReader(String referenceName, Byte value){
-        try{
-            if( StringUtils.hasText(referenceName) && value != null ){
-                List<ReferenceValueViewTable> values = referenceValueReader.getAllValuesByReferenceName(referenceName);
-                boolean valid = values.stream().anyMatch(referenceValue -> value.equals(referenceValue.getValueIndex()));
-
-                if( !valid ){
-                    throw new ReferenceNameNotFoundException(ReferenceValueReader.class, RESOURCE_BUNDLE.getString("reference_value_wrong"));
-                }
-            }
-        }
-        catch(Exception exception){
-            exception.printStackTrace();
-        }
-    }
-
     public void validateValuesFromReader(PersonRequestDto personRequestDto){
         if( personRequestDto != null ){
-            checkValuesFromReader("gender", personRequestDto.getGender());
-            checkValuesFromReader("marriage_status", personRequestDto.getMarriageStatus());
-            checkValuesFromReader("military_service_status", personRequestDto.getMilitaryServiceStatus());
+            referenceValueReader.checkValuesFromReader("gender", personRequestDto.getGender());
+            referenceValueReader.checkValuesFromReader("marriage_status", personRequestDto.getMarriageStatus());
+            referenceValueReader.checkValuesFromReader("military_service_status", personRequestDto.getMilitaryServiceStatus());
         }
     }
 
