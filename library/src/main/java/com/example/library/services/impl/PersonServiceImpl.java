@@ -2,6 +2,9 @@ package com.example.library.services.impl;
 
 import com.example.library.converters.PersonConverter;
 import com.example.library.exceptions.CheckUniqueFieldsException;
+import com.example.library.exceptions.IdNotFoundException;
+import com.example.library.exceptions.InputNullException;
+import com.example.library.exceptions.ReferenceNameNotFoundException;
 import com.example.library.model.dtos.request.PersonRequestDto;
 import com.example.library.model.dtos.response.PersonResponseDto;
 import com.example.library.model.entities.Person;
@@ -9,19 +12,22 @@ import com.example.library.model.readers.ReferenceValueViewTable;
 import com.example.library.repositories.PersonRepository;
 import com.example.library.services.interfaces.PersonService;
 import com.example.library.utils.ReferenceValueReader;
+import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import java.time.LocalDate;
-import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.ResourceBundle;
 
 @Service
 public class PersonServiceImpl implements PersonService {
     private final PersonRepository personRepository;
     private final PersonConverter personConverter;
     private final ReferenceValueReader referenceValueReader;
+    private final ResourceBundle RESOURCE_BUNDLE = ResourceBundle.getBundle("resourceBundle");
     private final Logger LOGGER = LoggerFactory.getLogger(PersonServiceImpl.class);
 
     public PersonServiceImpl(PersonRepository personRepository, PersonConverter personConverter, ReferenceValueReader referenceValueReader) {
@@ -37,12 +43,12 @@ public class PersonServiceImpl implements PersonService {
 
             if( personRequestDto != null ){
                 fillPersonCreatedFields(personRequestDto);
-                checkValidValuesFromReferenceValueViewTable(personRequestDto);
                 checkPersonUniqueFieldsBeforeSave(personRequestDto);
+                validateValuesFromReader(personRequestDto);
 
                 Person person = personConverter.convertToEntity(personRequestDto);
                 Person personSaved = personRepository.save(person);
-                LOGGER.info("Person saved successfully");
+                LOGGER.info(RESOURCE_BUNDLE.getString("person_saved_successfully"));
 
                 personResponseDto = personConverter.convertToDto(personSaved);
             }
@@ -61,12 +67,11 @@ public class PersonServiceImpl implements PersonService {
 
             if( personRequestDto != null ){
                 fillPersonCreatedFields(personRequestDto);
-                checkValidValuesFromReferenceValueViewTable(personRequestDto);
-                checkPersonUniqueFieldsBeforeSave(personRequestDto);
+                validateValuesFromReader(personRequestDto);
 
                 Person person = personConverter.convertToEntity(personRequestDto);
                 Person personUpdated = personRepository.save(person);
-                LOGGER.info("Person updated successfully");
+                LOGGER.info(RESOURCE_BUNDLE.getString("person_updated_successfully"));
 
                 personResponseDto = personConverter.convertToDto(personUpdated);
             }
@@ -88,6 +93,9 @@ public class PersonServiceImpl implements PersonService {
 
                 if( findPersonById != null ){
                     personResponseDto = personConverter.convertToDto(findPersonById);
+                }
+                else{
+                    throw new IdNotFoundException(Person.class, RESOURCE_BUNDLE.getString("person_id_not_found"));
                 }
             }
             return personResponseDto;
@@ -158,98 +166,107 @@ public class PersonServiceImpl implements PersonService {
         }
     }
 
-    private void fillPersonCreatedFields(PersonRequestDto personRequestDto){
-        personRequestDto
-                .setCreatedDate(LocalDate.now())
-                .setCreatedTime(LocalTime.now())
-                .setCreatedBy("admin");
-    }
-
     private void checkPersonUniqueFieldsBeforeSave(PersonRequestDto personRequestDto){
-        String nationalCode = findPersonByNationalCode(personRequestDto.getNationalCode()).getNationalCode();
-        String phone = findPersonByPhone(personRequestDto.getPhone()).getPhone();
-        String phoneNumber = findPersonByPhoneNumber(personRequestDto.getPhoneNumber()).getPhoneNumber();
+        if( personRequestDto != null ){
+            PersonResponseDto nationalCodeResponse = findPersonByNationalCode(personRequestDto.getNationalCode());
+            PersonResponseDto phoneNumberResponse = findPersonByPhoneNumber(personRequestDto.getPhoneNumber());
+            PersonResponseDto phoneResponse = findPersonByPhone(personRequestDto.getPhone());
 
-        if( personRequestDto.getNationalCode().equals(nationalCode) ){
-            throw new CheckUniqueFieldsException(Person.class, "NationalCode");
-        }
-        if( personRequestDto.getPhoneNumber().equals(phoneNumber) ){
-            throw new CheckUniqueFieldsException(Person.class, "PhoneNumber");
-        }
-        if( StringUtils.hasText(personRequestDto.getPhone()) ){
-            if( personRequestDto.getPhone().equals(phone) ){
-                throw new CheckUniqueFieldsException(Person.class, "Phone");
+            if( nationalCodeResponse != null ){
+                String nationalCode = findPersonByNationalCode(personRequestDto.getNationalCode()).getNationalCode();
+
+                if( personRequestDto.getNationalCode().equals(nationalCode) ){
+                    throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("national_code_exists"));
+                }
+            }
+            if( phoneNumberResponse != null ){
+                String phoneNumber = findPersonByPhoneNumber(personRequestDto.getPhoneNumber()).getPhoneNumber();
+
+                if( personRequestDto.getPhoneNumber().equals(phoneNumber) ){
+                    throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("phone_number_exists"));
+                }
+            }
+            if( phoneResponse != null ){
+                String phone = findPersonByPhone(personRequestDto.getPhone()).getPhone();
+
+                if( StringUtils.hasText(personRequestDto.getPhone()) ){
+                    if( personRequestDto.getPhone().equals(phone) ){
+                        throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("phone_exists"));
+                    }
+                }
             }
         }
     }
 
-    private boolean checkValidValuesFromReferenceValueViewTable(PersonRequestDto personRequestDto) throws Exception {
-        boolean valid = false;
-        Byte gender = personRequestDto.getGender();
-        Byte marriageStatus = personRequestDto.getMarriageStatus();
-        Byte militaryServiceStatus = personRequestDto.getMilitaryServiceStatus();
+    private void checkValuesFromReader(String referenceName, Byte value){
+        try{
+            if( StringUtils.hasText(referenceName) && value != null ){
+                List<ReferenceValueViewTable> values = referenceValueReader.getAllValuesByReferenceName(referenceName);
+                boolean valid = values.stream().anyMatch(referenceValue -> value.equals(referenceValue.getValueIndex()));
 
-        if( checkGender(gender) ){
-            valid = true;
-        }
-        if( checkMarriageStatus(marriageStatus) ){
-            valid = true;
-        }
-        if( checkMilitaryServiceStatus(militaryServiceStatus) ){
-            valid = true;
-        }
-        return valid;
-    }
-
-    private boolean checkGender(Byte gender) throws Exception {
-        boolean validGender = false;
-        List<ReferenceValueViewTable> genderGroup = referenceValueReader.getGenderFromReader();
-
-        for (ReferenceValueViewTable referenceValueViewTable : genderGroup) {
-            if( gender.equals(referenceValueViewTable.getValueIndex()) ){
-                validGender = true;
-                return validGender;
+                if( !valid ){
+                    throw new ReferenceNameNotFoundException(ReferenceValueReader.class, RESOURCE_BUNDLE.getString("reference_value_wrong"));
+                }
             }
         }
-        return validGender;
+        catch(Exception exception){
+            exception.printStackTrace();
+        }
     }
 
-    private boolean checkMarriageStatus(Byte marriageStatus) throws Exception {
-        boolean validMarriageStatus = false;
-        List<ReferenceValueViewTable> marriageStatusGroup = referenceValueReader.getMarriageStatusFromReader();
-
-        for (ReferenceValueViewTable referenceValueViewTable : marriageStatusGroup) {
-            if( marriageStatus.equals(referenceValueViewTable.getValueIndex()) ){
-                validMarriageStatus = true;
-                return validMarriageStatus;
-            }
+    public void validateValuesFromReader(PersonRequestDto personRequestDto){
+        if( personRequestDto != null ){
+            checkValuesFromReader("gender", personRequestDto.getGender());
+            checkValuesFromReader("marriage_status", personRequestDto.getMarriageStatus());
+            checkValuesFromReader("military_service_status", personRequestDto.getMilitaryServiceStatus());
         }
-        return validMarriageStatus;
     }
 
-    private boolean checkMilitaryServiceStatus(Byte militaryServiceStatus) throws Exception {
-        boolean validMilitaryServiceStatus = false;
-        List<ReferenceValueViewTable> militaryServiceStatusGroup = referenceValueReader.getMilitaryServiceStatusFromReader();
+    public Specification<Person> personSpecification(PersonRequestDto personRequestDto){
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
 
-        for (ReferenceValueViewTable referenceValueViewTable : militaryServiceStatusGroup) {
-            if( militaryServiceStatus.equals(referenceValueViewTable.getValueIndex()) ){
-                validMilitaryServiceStatus = true;
-                return validMilitaryServiceStatus;
+            if (personRequestDto == null) {
+                return cb.conjunction();
             }
-        }
-        return validMilitaryServiceStatus;
+            if (StringUtils.hasText(personRequestDto.getFirstName())) {
+                predicates.add(cb.like(cb.lower(root.get("firstName")), "%" + personRequestDto.getFirstName().toLowerCase() + "%"));
+            }
+            if (StringUtils.hasText(personRequestDto.getLastName())) {
+                predicates.add(cb.like(cb.lower(root.get("lastName")), "%" + personRequestDto.getLastName().toLowerCase() + "%"));
+            }
+            if (StringUtils.hasText(personRequestDto.getNationalCode())) {
+                predicates.add(cb.equal(root.get("nationalCode"), personRequestDto.getNationalCode()));
+            }
+            if (StringUtils.hasText(personRequestDto.getPhoneNumber())) {
+                predicates.add(cb.equal(root.get("phoneNumber"), personRequestDto.getPhoneNumber()));
+            }
+            if (StringUtils.hasText(personRequestDto.getPhone())) {
+                predicates.add(cb.equal(root.get("phone"), personRequestDto.getPhone()));
+            }
+            if (personRequestDto.getGender() != null) {
+                predicates.add(cb.equal(root.get("gender"), personRequestDto.getGender()));
+            }
+            if (personRequestDto.getMarriageStatus() != null) {
+                predicates.add(cb.equal(root.get("marriageStatus"), personRequestDto.getMarriageStatus()));
+            }
+            if (personRequestDto.getMilitaryServiceStatus() != null) {
+                predicates.add(cb.equal(root.get("militaryServiceStatus"), personRequestDto.getMilitaryServiceStatus()));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
     }
 
-    private boolean checkYesNoStatus(Byte yesNoStatus) throws Exception {
-        boolean validYesNoStatus = false;
-        List<ReferenceValueViewTable> yesNoStatusGroup = referenceValueReader.getYesNoStatusFromReader();
-
-        for (ReferenceValueViewTable referenceValueViewTable : yesNoStatusGroup) {
-            if( yesNoStatus.equals(referenceValueViewTable.getValueIndex()) ){
-                validYesNoStatus = true;
-                return validYesNoStatus;
-            }
+    @Override
+    public List<PersonResponseDto> personSearchSpecification(PersonRequestDto personRequestDto) {
+        if( personRequestDto != null ){
+            Specification<Person> spec = personSpecification(personRequestDto);
+            List<Person> people = personRepository.findAll(spec);
+            return personConverter.convertToDtoList(people);
         }
-        return validYesNoStatus;
+        else{
+            throw new InputNullException(Person.class, RESOURCE_BUNDLE.getString("person_input_null"));
+        }
     }
 }

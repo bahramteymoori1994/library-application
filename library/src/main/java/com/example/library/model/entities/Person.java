@@ -54,10 +54,10 @@ public class Person {
     @NotNull(message = "جنسیت الزامی است")
     private Byte gender;
 
-    @Column(name = "PHONE", columnDefinition = "char(10)", unique = true)
+    @Column(name = "PHONE", columnDefinition = "char(11)", unique = true)
     private String phone;
 
-    @Column(name = "PHONE_NUMBER", columnDefinition = "char(10)", nullable = false, unique = true)
+    @Column(name = "PHONE_NUMBER", columnDefinition = "char(11)", nullable = false, unique = true)
     @NotNull(message = "تلفن همراه الزامی است")
     private String phoneNumber;
 
