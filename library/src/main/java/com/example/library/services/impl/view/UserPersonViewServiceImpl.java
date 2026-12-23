@@ -5,7 +5,7 @@ import com.example.library.exceptions.InputNullException;
 import com.example.library.model.dtos.view.UserViewDto;
 import com.example.library.model.entities.Person;
 import com.example.library.model.readers.UserView;
-import com.example.library.repositories.UserViewRepository;
+import com.example.library.repositories.view.UserViewRepository;
 import com.example.library.services.view.UserPersonViewService;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;

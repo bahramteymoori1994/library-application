@@ -1,4 +1,4 @@
-package com.example.library.repositories;
+package com.example.library.repositories.view;
 
 import com.example.library.model.readers.UserView;
 import org.springframework.data.jpa.repository.JpaRepository;

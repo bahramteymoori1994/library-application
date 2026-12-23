@@ -2,7 +2,7 @@ package com.example.library.utils;
 
 import com.example.library.exceptions.ReferenceNameNotFoundException;
 import com.example.library.model.readers.ReferenceValueViewTable;
-import com.example.library.repositories.ReferenceValueRepository;
+import com.example.library.repositories.view.ReferenceValueRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
