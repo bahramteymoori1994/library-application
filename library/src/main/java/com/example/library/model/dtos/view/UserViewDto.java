@@ -11,10 +11,13 @@ public class UserViewDto {
     private String firstName;
     private String lastName;
     private String nationalCode;
+    private Long roleId;
+    private String roleFaName;
+    private String roleEnName;
+    private Byte activeStatus;
     private LocalDate createdDate;
     private LocalTime createdTime;
     private String createdBy;
-    private Byte activeStatus;
 
     public Long getUserId() {
         return userId;
@@ -79,6 +82,42 @@ public class UserViewDto {
         return this;
     }
 
+    public Long getRoleId() {
+        return roleId;
+    }
+
+    public UserViewDto setRoleId(Long roleId) {
+        this.roleId = roleId;
+        return this;
+    }
+
+    public String getRoleFaName() {
+        return roleFaName;
+    }
+
+    public UserViewDto setRoleFaName(String roleFaName) {
+        this.roleFaName = roleFaName;
+        return this;
+    }
+
+    public String getRoleEnName() {
+        return roleEnName;
+    }
+
+    public UserViewDto setRoleEnName(String roleEnName) {
+        this.roleEnName = roleEnName;
+        return this;
+    }
+
+    public Byte getActiveStatus() {
+        return activeStatus;
+    }
+
+    public UserViewDto setActiveStatus(Byte activeStatus) {
+        this.activeStatus = activeStatus;
+        return this;
+    }
+
     public LocalDate getCreatedDate() {
         return createdDate;
     }
@@ -103,15 +142,6 @@ public class UserViewDto {
 
     public UserViewDto setCreatedBy(String createdBy) {
         this.createdBy = createdBy;
-        return this;
-    }
-
-    public Byte getActiveStatus() {
-        return activeStatus;
-    }
-
-    public UserViewDto setActiveStatus(Byte activeStatus) {
-        this.activeStatus = activeStatus;
         return this;
     }
 }

@@ -52,6 +52,20 @@ public class UserView {
     private String nationalCode;
 
     @NotNull
+    @Column(name = "role_id", nullable = false)
+    private Long roleId;
+
+    @Size(max = 50)
+    @NotNull
+    @Column(name = "role_fa_name", nullable = false, length = 50)
+    private String roleFaName;
+
+    @Size(max = 50)
+    @NotNull
+    @Column(name = "role_en_name", nullable = false, length = 50)
+    private String roleEnName;
+
+    @NotNull
     @Column(name = "active_status", nullable = false)
     private Byte activeStatus;
 
@@ -67,6 +81,4 @@ public class UserView {
     @NotNull
     @Column(name = "created_by", nullable = false, length = 30)
     private String createdBy;
-
-
 }

@@ -22,6 +22,8 @@ import java.util.List;
 @RequestMapping("/user")
 public class UserController {
 
+    //TODO : table view must be changed
+
     private final UserService userService;
     private final UserPersonViewService userPersonViewService;
     private final PersonService personService;
