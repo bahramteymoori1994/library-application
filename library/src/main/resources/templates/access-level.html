@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مدیریت سطح دسترسی | Access Level Management</title>
+
+    <!-- فونت فارسی وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- استایل صفحه (از همان role.css استفاده می‌کنیم) -->
+    <link rel="stylesheet" th:href="@{/css/access-level.css}" />
+</head>
+<body>
+<div class="container">
+
+    <!-- =========================================================
+         سربرگ
+         ========================================================= -->
+    <header class="page-header">
+        <div class="title-box">
+            <h1><span class="icon">🔐</span> مدیریت سطح دسترسی</h1>
+            <p>مشاهده، جستجو و مدیریت سطح‌های دسترسی سیستم</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/access-level/list}" class="btn btn-outline">🔄 بروزرسانی</a>
+            <button type="button" class="btn btn-primary" id="btnAdd">➕ افزودن سطح دسترسی</button>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         پیام موفقیت / خطا
+         ========================================================= -->
+    <div th:if="${successMessage}"
+         class="toast success"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${successMessage}"></span>
+    </div>
+    <div th:if="${errorMessage}"
+         class="toast error"
+         style="position:static;margin-bottom:16px;">
+        <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- =========================================================
+         جستجو و فیلتر
+         ========================================================= -->
+    <section class="card filter-card">
+        <form th:action="@{/access-level/search}"
+              th:object="${accessLevelRequestDto}"
+              method="post">
+
+            <div class="filter-grid">
+                <div class="field">
+                    <label for="fAccessLevelTitle">عنوان سطح دسترسی</label>
+                    <input type="text" id="fAccessLevelTitle"
+                           th:field="*{accessLevelTitle}"
+                           placeholder="مثلاً ADMIN_LEVEL" />
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">🔍 جستجو</button>
+                <a th:href="@{/access-level/list}" class="btn btn-outline">✖ پاک کردن فیلترها</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- =========================================================
+         جدول سطح‌های دسترسی
+         ========================================================= -->
+    <section class="card table-card">
+        <div class="table-toolbar">
+            <span class="count">
+                تعداد نتایج:
+                <strong th:text="${#lists.size(accessLevels)}"></strong>
+            </span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>عنوان سطح دسترسی</th>
+                    <th>تاریخ ایجاد</th>
+                    <th>زمان ایجاد</th>
+                    <th>ایجاد کننده</th>
+                    <th>عملیات</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <!-- حالت خالی -->
+                <tr th:if="${#lists.isEmpty(accessLevels)}">
+                    <td colspan="6"
+                        style="text-align:center;padding:40px;color:#6b7280;">
+                        📭 هیچ سطح دسترسی یافت نشد
+                    </td>
+                </tr>
+
+                <!-- ردیف‌های جدول -->
+                <tr th:each="accessLevel, iterStat : ${accessLevels}">
+                    <td th:text="${iterStat.index + 1}"></td>
+                    <td dir="ltr" th:text="${accessLevel.accessLevelTitle}"></td>
+                    <td dir="ltr" th:text="${accessLevel.createdDate}"></td>
+                    <td dir="ltr" th:text="${accessLevel.createdTime}"></td>
+                    <td th:text="${accessLevel.createdBy}"></td>
+
+                    <!-- عملیات -->
+                    <td>
+                        <div class="row-actions">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline"
+                                    th:attr="data-id=${accessLevel.id}"
+                                    th:onclick="'openEditDialog(' + ${accessLevel.id} + ')'">
+                                ✏️ ویرایش
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<!-- =========================================================
+     دیالوگ افزودن / ویرایش سطح دسترسی
+     ========================================================= -->
+<div class="modal-backdrop" id="accessLevelModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="modalTitle">افزودن سطح دسترسی</h2>
+            <button type="button" class="modal-close" id="modalClose">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <form id="accessLevelForm"
+                  th:action="@{/access-level/save}"
+                  method="post">
+
+                <!-- فیلدهای مخفی -->
+                <input type="hidden" id="alId" name="id" />
+                <input type="hidden" id="alVersion" name="version" />
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label>عنوان سطح دسترسی <span class="req">*</span></label>
+                        <input type="text" id="alAccessLevelTitle"
+                               name="accessLevelTitle"
+                               required minlength="3" maxlength="50"
+                               placeholder="مثلاً ADMIN_LEVEL" />
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline" id="btnCancel">انصراف</button>
+            <button type="button" class="btn btn-primary" id="btnSave">💾 ذخیره</button>
+        </div>
+    </div>
+</div>
+
+<!-- اعلان -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- اسکریپت صفحه -->
+<script th:src="@{/js/access-level.js}"></script>
+</body>
+</html>

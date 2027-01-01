@@ -1,15 +1,19 @@
 package com.example.library.model.dtos.request;
 
+import com.example.library.model.entities.AccessLevel;
 import lombok.ToString;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @ToString
 public class RoleRequestDto {
     private Long id;
     private String roleFaName;
     private String roleEnName;
+    private List<AccessLevel> accessLevels = new ArrayList<>();
     private LocalDate createdDate;
     private LocalTime createdTime;
     private String createdBy;
@@ -24,6 +28,15 @@ public class RoleRequestDto {
 
     public RoleRequestDto setId(Long id) {
         this.id = id;
+        return this;
+    }
+
+    public List<AccessLevel> getAccessLevels() {
+        return accessLevels;
+    }
+
+    public RoleRequestDto setAccessLevels(List<AccessLevel> accessLevels) {
+        this.accessLevels = accessLevels;
         return this;
     }
 

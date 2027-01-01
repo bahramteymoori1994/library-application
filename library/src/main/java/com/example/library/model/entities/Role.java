@@ -6,6 +6,8 @@ import lombok.ToString;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "role_tbl")
@@ -42,6 +44,12 @@ public class Role {
     @Column(name = "MODIFIED_BY", columnDefinition = "varchar(30)")
     private String modifiedBy;
 
+    @ManyToMany(cascade = CascadeType.MERGE)
+    @JoinTable(name = "ACCESS_LEVEL_ROLE_TBL", joinColumns = @JoinColumn(name = "ROLE_ID", referencedColumnName = "id",
+    foreignKey = @ForeignKey(name ="FK_ROLE_ACCESS_ID")), inverseJoinColumns = @JoinColumn(name = "ACCESS_LEVEL_ID",
+    referencedColumnName = "id", foreignKey = @ForeignKey(name = "FK_ACCESS_LEVEL_ID")))
+    private List<AccessLevel> accessLevels = new ArrayList<>();
+
     @Column(name = "VERSION")
     @Version
     private Integer version;
@@ -49,7 +57,7 @@ public class Role {
     public Role() {
     }
 
-    public Role(Long id, String roleFaName, String roleEnName, LocalDate createdDate, LocalTime createdTime, String createdBy, LocalDate modifiedDate, LocalTime modifiedTime, String modifiedBy, Integer version) {
+    public Role(Long id, String roleFaName, String roleEnName, LocalDate createdDate, LocalTime createdTime, String createdBy, LocalDate modifiedDate, LocalTime modifiedTime, String modifiedBy, List<AccessLevel> accessLevels, Integer version) {
         this.id = id;
         this.roleFaName = roleFaName;
         this.roleEnName = roleEnName;
@@ -59,7 +67,17 @@ public class Role {
         this.modifiedDate = modifiedDate;
         this.modifiedTime = modifiedTime;
         this.modifiedBy = modifiedBy;
+        this.accessLevels = accessLevels;
         this.version = version;
+    }
+
+    public List<AccessLevel> getAccessLevels() {
+        return accessLevels;
+    }
+
+    public Role setAccessLevels(List<AccessLevel> accessLevels) {
+        this.accessLevels = accessLevels;
+        return this;
     }
 
     public Long getId() {

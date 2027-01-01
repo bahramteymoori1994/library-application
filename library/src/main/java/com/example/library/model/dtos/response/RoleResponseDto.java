@@ -1,7 +1,11 @@
 package com.example.library.model.dtos.response;
 
+import com.example.library.model.entities.AccessLevel;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RoleResponseDto {
     private Long id;
@@ -10,6 +14,7 @@ public class RoleResponseDto {
     private LocalDate createdDate;
     private LocalTime createdTime;
     private String createdBy;
+    private List<AccessLevel> accessLevels = new ArrayList<>();
     private LocalDate modifiedDate;
     private LocalTime modifiedTime;
     private String modifiedBy;
@@ -17,6 +22,15 @@ public class RoleResponseDto {
 
     public Long getId() {
         return id;
+    }
+
+    public List<AccessLevel> getAccessLevels() {
+        return accessLevels;
+    }
+
+    public RoleResponseDto setAccessLevels(List<AccessLevel> accessLevels) {
+        this.accessLevels = accessLevels;
+        return this;
     }
 
     public RoleResponseDto setId(Long id) {
