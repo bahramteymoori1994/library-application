@@ -17,6 +17,9 @@ import java.time.LocalTime;
 @Immutable
 @Table(name = "user_view")
 public class UserView {
+
+    //TODO : UseeView needs to be reconsidered again
+
     @Id
     @NotNull
     @Column(name = "user_id", nullable = false)
@@ -64,6 +67,13 @@ public class UserView {
     @NotNull
     @Column(name = "role_en_name", nullable = false, length = 50)
     private String roleEnName;
+
+    @Column(name = "access_level_id")
+    private Long accessLevelId;
+
+    @Size(max = 50)
+    @Column(name = "access_level_title", length = 50)
+    private String accessLevelTitle;
 
     @NotNull
     @Column(name = "active_status", nullable = false)

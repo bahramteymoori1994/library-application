@@ -120,6 +120,8 @@
                     <th>نام</th>
                     <th>نام خانوادگی</th>
                     <th>کد ملی</th>
+                    <th>نقش</th>
+                    <th>سطح دسترسی</th>
                     <th>وضعیت</th>
                     <th>تاریخ ایجاد</th>
                     <th>ایجاد کننده</th>
@@ -130,7 +132,7 @@
                 <tbody>
                 <!-- حالت خالی -->
                 <tr th:if="${#lists.isEmpty(users)}">
-                    <td colspan="10"
+                    <td colspan="12"
                         style="text-align:center;padding:40px;color:#6b7280;">
                         📭 هیچ کاربری یافت نشد
                     </td>
@@ -144,6 +146,24 @@
                     <td th:text="${user.firstName}"></td>
                     <td th:text="${user.lastName}"></td>
                     <td dir="ltr" th:text="${user.nationalCode}"></td>
+
+                    <!-- نقش -->
+                    <td>
+                        <span th:if="${user.roleFaName != null and user.roleFaName != ''}"
+                              class="badge badge-blue"
+                              th:text="${user.roleFaName}"></span>
+                        <span th:if="${user.roleFaName == null or user.roleFaName == ''}"
+                              class="badge badge-gray">—</span>
+                    </td>
+
+                    <!-- سطح دسترسی -->
+                    <td>
+                        <span th:if="${user.accessLevelTitle != null and user.accessLevelTitle != ''}"
+                              class="badge badge-purple"
+                              th:text="${user.accessLevelTitle}"></span>
+                        <span th:if="${user.accessLevelTitle == null or user.accessLevelTitle == ''}"
+                              class="badge badge-gray">—</span>
+                    </td>
 
                     <!-- وضعیت -->
                     <td>
@@ -228,7 +248,7 @@
                         </select>
                     </div>
 
-                    <!-- فیلد انتخاب شخص (person از نوع Person است) -->
+                    <!-- فیلد انتخاب شخص -->
                     <div class="field full">
                         <label>شخص مرتبط</label>
                         <div style="display:flex;gap:8px;align-items:center;">
@@ -325,7 +345,7 @@
 </div>
 
 <!-- =========================================================
-     دیالوگ جستجوی نقش‌ها (دقیقاً مثل دیالوگ جستجوی شخص)
+     دیالوگ جستجوی نقش‌ها
      ========================================================= -->
 <div class="modal-backdrop" id="roleSearchModal">
     <div class="modal">

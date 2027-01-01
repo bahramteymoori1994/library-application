@@ -12,6 +12,8 @@ public class UserViewDto {
     private String lastName;
     private String nationalCode;
     private Long roleId;
+    private Long accessLevelId;
+    private String accessLevelTitle;
     private String roleFaName;
     private String roleEnName;
     private Byte activeStatus;
@@ -25,6 +27,24 @@ public class UserViewDto {
 
     public UserViewDto setUserId(Long userId) {
         this.userId = userId;
+        return this;
+    }
+
+    public Long getAccessLevelId() {
+        return accessLevelId;
+    }
+
+    public UserViewDto setAccessLevelId(Long accessLevelId) {
+        this.accessLevelId = accessLevelId;
+        return this;
+    }
+
+    public String getAccessLevelTitle() {
+        return accessLevelTitle;
+    }
+
+    public UserViewDto setAccessLevelTitle(String accessLevelTitle) {
+        this.accessLevelTitle = accessLevelTitle;
         return this;
     }
 
