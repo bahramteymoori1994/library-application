@@ -6,14 +6,17 @@ import com.example.library.exceptions.IdNotFoundException;
 import com.example.library.exceptions.InputNullException;
 import com.example.library.model.dtos.request.RoleRequestDto;
 import com.example.library.model.dtos.response.RoleResponseDto;
+import com.example.library.model.entities.AccessLevel;
 import com.example.library.model.entities.Person;
 import com.example.library.model.entities.Role;
+import com.example.library.repositories.AccessLevelRepository;
 import com.example.library.repositories.RoleRepository;
 import com.example.library.services.interfaces.RoleService;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -23,11 +26,13 @@ public class RoleServiceImpl implements RoleService {
 
     private final RoleRepository roleRepository;
     private final RoleConverter roleConverter;
+    private final AccessLevelRepository accessLevelRepository;
     private final ResourceBundle RESOURCE_BUNDLE = ResourceBundle.getBundle("resourceBundle");
 
-    public RoleServiceImpl(RoleRepository roleRepository, RoleConverter roleConverter) {
+    public RoleServiceImpl(RoleRepository roleRepository, RoleConverter roleConverter, AccessLevelRepository accessLevelRepository) {
         this.roleRepository = roleRepository;
         this.roleConverter = roleConverter;
+        this.accessLevelRepository = accessLevelRepository;
     }
 
     @Override
@@ -38,6 +43,7 @@ public class RoleServiceImpl implements RoleService {
             if( roleRequestDto != null ){
                 fillRoleCreatedFields(roleRequestDto);
                 checkRoleUniqueFields(roleRequestDto);
+                checkAccessLevels(roleRequestDto);
 
                 Role role = roleConverter.convertToEntity(roleRequestDto);
                 Role savedRole = roleRepository.save(role);
@@ -59,6 +65,7 @@ public class RoleServiceImpl implements RoleService {
 
             if( roleRequestDto != null ){
                 fillRoleCreatedFields(roleRequestDto);
+                checkAccessLevels(roleRequestDto);
 
                 Role role = roleConverter.convertToEntity(roleRequestDto);
                 Role updatedRole = roleRepository.save(role);
@@ -190,6 +197,31 @@ public class RoleServiceImpl implements RoleService {
         }
         catch(Exception exception){
             exception.printStackTrace();
+        }
+    }
+
+    private void checkAccessLevels(RoleRequestDto roleRequestDto) {
+        try {
+            if (roleRequestDto != null && roleRequestDto.getAccessLevels() != null) {
+                List<AccessLevel> accessLevels = new ArrayList<>();
+
+                for (AccessLevel accessLevel : roleRequestDto.getAccessLevels()) {
+                    if( accessLevel.getId() != null ){
+                        AccessLevel findAccessLevelById = accessLevelRepository.findById(accessLevel.getId()).orElse(null);
+
+                        if( findAccessLevelById != null ){
+                            accessLevels.add(findAccessLevelById);
+                        }
+                        else{
+                            throw new IdNotFoundException(Role.class, RESOURCE_BUNDLE.getString("access_level_id_not_found"));
+                        }
+                    }
+                }
+                roleRequestDto.setAccessLevels(accessLevels);
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+            throw exception;
         }
     }
 }
