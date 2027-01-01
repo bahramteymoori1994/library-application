@@ -160,75 +160,6 @@ public class UserServiceImpl implements UserService {
         return userConverter.convertToDtoList(findAllUsers);
     }
 
-    private void checkUserUniqueFields(UserRequestDto userRequestDto) {
-        UserResponseDto usernameResponse = findUserByUsername(userRequestDto.getUsername());
-        UserResponseDto emailResponse = findUserByEmail(userRequestDto.getEmail());
-
-        if( usernameResponse != null ){
-            String username = userRequestDto.getUsername();
-
-            if( username.equals(usernameResponse.getUsername()) ){
-                throw new CheckUniqueFieldsException(User.class, RESOURCE_BUNDLE.getString("username_exists"));
-            }
-        }
-        if( emailResponse != null ){
-            String email = userRequestDto.getEmail();
-
-            if( email.equals(emailResponse.getEmail()) ){
-                throw new CheckUniqueFieldsException(User.class, RESOURCE_BUNDLE.getString("email_exists"));
-            }
-        }
-    }
-
-    private void validateValuesFromReader(UserRequestDto userRequestDto){
-        if( userRequestDto != null ){
-            referenceValueReader.checkValuesFromReader("active_status", userRequestDto.getActiveStatus());
-        }
-    }
-
-    private void checkPerson(UserRequestDto userRequestDto) {
-        try{
-            if( userRequestDto != null ){
-                Person findPersonById = personRepository.findById(userRequestDto.getPerson().getId()).orElse(null);
-
-                if( findPersonById != null ){
-                    userRequestDto.setPerson(findPersonById);
-                }
-                else{
-                    throw new IdNotFoundException(User.class, RESOURCE_BUNDLE.getString("person_id_not_found"));
-                }
-            }
-        }
-        catch(Exception exception){
-            exception.printStackTrace();
-        }
-    }
-
-    private void checkRoles(UserRequestDto userRequestDto) {
-        try {
-            if (userRequestDto != null && userRequestDto.getRoles() != null) {
-                List<Role> roles = new ArrayList<>();
-
-                for (Role role : userRequestDto.getRoles()) {
-                    if (role.getId() != null) {
-                        Role findRoleById = roleRepository.findById(role.getId()).orElse(null);
-
-                        if (findRoleById != null) {
-                            roles.add(findRoleById);
-                        }
-                        else {
-                            throw new IdNotFoundException(Role.class, RESOURCE_BUNDLE.getString("role_id_not_found"));
-                        }
-                    }
-                }
-                userRequestDto.setRoles(roles);
-            }
-        } catch (Exception exception) {
-            exception.printStackTrace();
-            throw exception;
-        }
-    }
-
     public Specification<User> userSpecification(UserRequestDto userRequestDto){
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -265,6 +196,75 @@ public class UserServiceImpl implements UserService {
         }
         else{
             throw new InputNullException(Person.class, RESOURCE_BUNDLE.getString("person_input_null"));
+        }
+    }
+
+    private void checkUserUniqueFields(UserRequestDto userRequestDto) {
+        UserResponseDto usernameResponse = findUserByUsername(userRequestDto.getUsername());
+        UserResponseDto emailResponse = findUserByEmail(userRequestDto.getEmail());
+
+        if( usernameResponse != null ){
+            String username = userRequestDto.getUsername();
+
+            if( username.equals(usernameResponse.getUsername()) ){
+                throw new CheckUniqueFieldsException(User.class, RESOURCE_BUNDLE.getString("username_exists"));
+            }
+        }
+        if( emailResponse != null ){
+            String email = userRequestDto.getEmail();
+
+            if( email.equals(emailResponse.getEmail()) ){
+                throw new CheckUniqueFieldsException(User.class, RESOURCE_BUNDLE.getString("email_exists"));
+            }
+        }
+    }
+
+    private void checkRoles(UserRequestDto userRequestDto) {
+        try {
+            if (userRequestDto != null && userRequestDto.getRoles() != null) {
+                List<Role> roles = new ArrayList<>();
+
+                for (Role role : userRequestDto.getRoles()) {
+                    if (role.getId() != null) {
+                        Role findRoleById = roleRepository.findById(role.getId()).orElse(null);
+
+                        if (findRoleById != null) {
+                            roles.add(findRoleById);
+                        }
+                        else {
+                            throw new IdNotFoundException(Role.class, RESOURCE_BUNDLE.getString("role_id_not_found"));
+                        }
+                    }
+                }
+                userRequestDto.setRoles(roles);
+            }
+        } catch (Exception exception) {
+            exception.printStackTrace();
+            throw exception;
+        }
+    }
+
+    private void validateValuesFromReader(UserRequestDto userRequestDto){
+        if( userRequestDto != null ){
+            referenceValueReader.checkValuesFromReader("active_status", userRequestDto.getActiveStatus());
+        }
+    }
+
+    private void checkPerson(UserRequestDto userRequestDto) {
+        try{
+            if( userRequestDto != null ){
+                Person findPersonById = personRepository.findById(userRequestDto.getPerson().getId()).orElse(null);
+
+                if( findPersonById != null ){
+                    userRequestDto.setPerson(findPersonById);
+                }
+                else{
+                    throw new IdNotFoundException(User.class, RESOURCE_BUNDLE.getString("person_id_not_found"));
+                }
+            }
+        }
+        catch(Exception exception){
+            exception.printStackTrace();
         }
     }
 }

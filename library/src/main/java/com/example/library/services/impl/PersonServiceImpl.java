@@ -4,11 +4,9 @@ import com.example.library.converters.PersonConverter;
 import com.example.library.exceptions.CheckUniqueFieldsException;
 import com.example.library.exceptions.IdNotFoundException;
 import com.example.library.exceptions.InputNullException;
-import com.example.library.exceptions.ReferenceNameNotFoundException;
 import com.example.library.model.dtos.request.PersonRequestDto;
 import com.example.library.model.dtos.response.PersonResponseDto;
 import com.example.library.model.entities.Person;
-import com.example.library.model.readers.ReferenceValueViewTable;
 import com.example.library.repositories.PersonRepository;
 import com.example.library.services.interfaces.PersonService;
 import com.example.library.utils.ReferenceValueReader;
@@ -18,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -166,38 +165,6 @@ public class PersonServiceImpl implements PersonService {
         }
     }
 
-    private void checkPersonUniqueFieldsBeforeSave(PersonRequestDto personRequestDto){
-        if( personRequestDto != null ){
-            PersonResponseDto nationalCodeResponse = findPersonByNationalCode(personRequestDto.getNationalCode());
-            PersonResponseDto phoneNumberResponse = findPersonByPhoneNumber(personRequestDto.getPhoneNumber());
-            PersonResponseDto phoneResponse = findPersonByPhone(personRequestDto.getPhone());
-
-            if( nationalCodeResponse != null ){
-                String nationalCode = findPersonByNationalCode(personRequestDto.getNationalCode()).getNationalCode();
-
-                if( personRequestDto.getNationalCode().equals(nationalCode) ){
-                    throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("national_code_exists"));
-                }
-            }
-            if( phoneNumberResponse != null ){
-                String phoneNumber = findPersonByPhoneNumber(personRequestDto.getPhoneNumber()).getPhoneNumber();
-
-                if( personRequestDto.getPhoneNumber().equals(phoneNumber) ){
-                    throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("phone_number_exists"));
-                }
-            }
-            if( phoneResponse != null ){
-                String phone = findPersonByPhone(personRequestDto.getPhone()).getPhone();
-
-                if( StringUtils.hasText(personRequestDto.getPhone()) ){
-                    if( personRequestDto.getPhone().equals(phone) ){
-                        throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("phone_exists"));
-                    }
-                }
-            }
-        }
-    }
-
     public void validateValuesFromReader(PersonRequestDto personRequestDto){
         if( personRequestDto != null ){
             referenceValueReader.checkValuesFromReader("gender", personRequestDto.getGender());
@@ -261,5 +228,37 @@ public class PersonServiceImpl implements PersonService {
                 .toList();
 
         return personConverter.convertToDtoList(findTopTen);
+    }
+
+    private void checkPersonUniqueFieldsBeforeSave(PersonRequestDto personRequestDto){
+        if( personRequestDto != null ){
+            PersonResponseDto nationalCodeResponse = findPersonByNationalCode(personRequestDto.getNationalCode());
+            PersonResponseDto phoneNumberResponse = findPersonByPhoneNumber(personRequestDto.getPhoneNumber());
+            PersonResponseDto phoneResponse = findPersonByPhone(personRequestDto.getPhone());
+
+            if( nationalCodeResponse != null ){
+                String nationalCode = findPersonByNationalCode(personRequestDto.getNationalCode()).getNationalCode();
+
+                if( personRequestDto.getNationalCode().equals(nationalCode) ){
+                    throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("national_code_exists"));
+                }
+            }
+            if( phoneNumberResponse != null ){
+                String phoneNumber = findPersonByPhoneNumber(personRequestDto.getPhoneNumber()).getPhoneNumber();
+
+                if( personRequestDto.getPhoneNumber().equals(phoneNumber) ){
+                    throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("phone_number_exists"));
+                }
+            }
+            if( phoneResponse != null ){
+                String phone = findPersonByPhone(personRequestDto.getPhone()).getPhone();
+
+                if( StringUtils.hasText(personRequestDto.getPhone()) ){
+                    if( personRequestDto.getPhone().equals(phone) ){
+                        throw new CheckUniqueFieldsException(Person.class, RESOURCE_BUNDLE.getString("phone_exists"));
+                    }
+                }
+            }
+        }
     }
 }

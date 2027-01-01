@@ -136,33 +136,6 @@ public class RoleServiceImpl implements RoleService {
         }
     }
 
-    private void checkRoleUniqueFields(RoleRequestDto roleRequestDto) {
-        try{
-            if( roleRequestDto != null ){
-                RoleResponseDto roleEnNameResponse = findRoleByRoleEnName(roleRequestDto.getRoleEnName());
-                RoleResponseDto roleFaNameResponse = findRoleByRoleFaName(roleRequestDto.getRoleFaName());
-
-                if( roleEnNameResponse != null ){
-                    String roleEnName = roleRequestDto.getRoleEnName();
-
-                    if( roleEnName.equals(roleEnNameResponse.getRoleEnName()) ){
-                        throw new CheckUniqueFieldsException(Role.class, RESOURCE_BUNDLE.getString("role_en_name_exists"));
-                    }
-                }
-                if( roleFaNameResponse != null ){
-                    String roleFaName = roleRequestDto.getRoleFaName();
-
-                    if( roleFaName.equals(roleFaNameResponse.getRoleFaName()) ){
-                        throw new CheckUniqueFieldsException(Role.class, RESOURCE_BUNDLE.getString("role_fa_name_exists"));
-                    }
-                }
-            }
-        }
-        catch(Exception exception){
-            exception.printStackTrace();
-        }
-    }
-
     public Specification<Role> roleSpecification(RoleRequestDto roleRequestDto){
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -190,6 +163,33 @@ public class RoleServiceImpl implements RoleService {
         }
         else{
             throw new InputNullException(Person.class, RESOURCE_BUNDLE.getString("person_input_null"));
+        }
+    }
+
+    private void checkRoleUniqueFields(RoleRequestDto roleRequestDto) {
+        try{
+            if( roleRequestDto != null ){
+                RoleResponseDto roleEnNameResponse = findRoleByRoleEnName(roleRequestDto.getRoleEnName());
+                RoleResponseDto roleFaNameResponse = findRoleByRoleFaName(roleRequestDto.getRoleFaName());
+
+                if( roleEnNameResponse != null ){
+                    String roleEnName = roleRequestDto.getRoleEnName();
+
+                    if( roleEnName.equals(roleEnNameResponse.getRoleEnName()) ){
+                        throw new CheckUniqueFieldsException(Role.class, RESOURCE_BUNDLE.getString("role_en_name_exists"));
+                    }
+                }
+                if( roleFaNameResponse != null ){
+                    String roleFaName = roleRequestDto.getRoleFaName();
+
+                    if( roleFaName.equals(roleFaNameResponse.getRoleFaName()) ){
+                        throw new CheckUniqueFieldsException(Role.class, RESOURCE_BUNDLE.getString("role_fa_name_exists"));
+                    }
+                }
+            }
+        }
+        catch(Exception exception){
+            exception.printStackTrace();
         }
     }
 }
